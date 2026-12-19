@@ -1,6 +1,12 @@
 {
-    "max_trechos_memoria": 6,
     "modelo": "qwen3:8b",
     "ollama_url": "http://127.0.0.1:11434",
-    "temperatura": 0.7
+    "temperatura": 0.7,
+    "max_trechos_memoria": 6,
+    "nome_assistente": "Lia",
+    "nome_usuario": "Você",
+    "historico_max_mensagens": 12,
+    "usar_historico": true,
+    "aprender_com_uso": true,
+    "voz_ativada": false
 }

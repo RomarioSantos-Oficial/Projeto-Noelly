@@ -1,0 +1,3 @@
+- Alex (pessoa fictícia de exemplo) gosta de observar estrelas e de respostas curtas e diretas.
+- Projetos de exemplo: horta em vasos na varanda e clube de leitura fictício.
+- Combinado de exemplo: lembretes só quando Alex pedir explicitamente.

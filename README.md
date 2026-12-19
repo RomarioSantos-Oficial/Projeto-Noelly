@@ -58,6 +58,21 @@ python programa/assistente.py
 python programa/assistente.py "O que você sabe sobre mim?"
 ```
 
+## O que o programa faz
+
+- **Busca de memória com sinônimos**: pergunta vaga como "meus projetos?"
+  encontra os trechos certos; um resumo curto (`memoria/resumo.md`) vai
+  sempre no contexto.
+- **Histórico da conversa**: as últimas mensagens são salvas em
+  `conversas/historico.jsonl` (fora do Git) e voltam no contexto.
+  Na conversa, digite `limpar histórico` para apagar.
+- **Aprender com o uso**: "lembra que ..." / "anota que ..." registra o fato
+  em `aprendizado-pendente/pendentes.md`, pendente de revisão — nunca vira
+  memória permanente sozinho.
+- **Voz local opcional** (desligada por padrão, nada baixa sozinho):
+  `--falar` usa a voz do Windows; `--ouvir arquivo.wav` transcreve com
+  faster-whisper se instalado. Veja `docs/voz-local.md`.
+
 ## Personalizando
 
 1. Edite `personalidade/personalidade.md`: nome, jeito de falar e regras
