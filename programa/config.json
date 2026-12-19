@@ -8,5 +8,6 @@
     "historico_max_mensagens": 12,
     "usar_historico": true,
     "aprender_com_uso": true,
-    "voz_ativada": false
+    "voz_ativada": false,
+    "telegram_chat_id": null
 }

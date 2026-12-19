@@ -111,3 +111,19 @@ Detalhes e regras de adoção em
 ## Licença
 
 Código sob licença MIT — veja o arquivo `LICENSE`.
+
+## Telegram (conversar pelo celular)
+
+1. No Telegram, fale com o **@BotFather**, crie um bot com `/newbot` e copie o token.
+   **Token colado em qualquer chat deve ser considerado exposto**: revogue com
+   `/revoke` no BotFather, gere um novo e nunca cole o novo em chat nenhum.
+2. Cole o token **só no seu computador**, em `programa/telegram_token.txt`
+   (arquivo local ignorado pelo Git) ou na variável de ambiente
+   `TELEGRAM_BOT_TOKEN`. Nunca coloque token no código nem no GitHub.
+3. Ligue com dois cliques em `iniciar_telegram.pyw` (sem janela; não inicia
+   com o Windows). Mande uma mensagem ao bot: ele responde informando o seu
+   `chat_id`. Coloque esse número em `telegram_chat_id` no
+   `programa/config.json` e reinicie o bot. Só esse chat conversa; os outros
+   são ignorados.
+4. Para desligar, dois cliques em `parar_telegram.pyw`.
+   O PC precisa estar ligado, com Ollama rodando, para o bot responder.
