@@ -155,10 +155,15 @@ a responder quando o Ollama abrir.
 
 ## Painel visual (ver o que está acontecendo)
 
-Dois cliques em `painel.pyw` abrem uma janela simples mostrando, com
+Dois cliques em `painel.pyw` **na pasta principal do projeto** (não na
+cópia pública, que não tem token nem memória pessoal) abrem uma janela simples mostrando, com
 bolinha verde/vermelha, se o Ollama, a ponte e o bot do Telegram estão
 ligados, qual modelo está configurado e as últimas linhas de registro
 (atualiza sozinho a cada poucos segundos). Botões grandes: **Ligar
 tudo**, **Desligar tudo** e **Testar conversa** (pergunta de teste ao
 núcleo local, sem passar pelo Telegram). Fechar o painel não desliga o
-bot nem a ponte, e o painel não inicia com o Windows.
+bot nem a ponte, e o painel não inicia com o Windows. O painel mostra
+a pasta do projeto e avisa "sem token nesta pasta" se
+`programa/telegram_token.txt` não existir ali — sinal de que ele foi
+aberto da pasta errada. Todos os caminhos são resolvidos a partir da
+pasta do projeto, nunca da pasta de trabalho atual.

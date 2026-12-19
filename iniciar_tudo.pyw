@@ -37,7 +37,7 @@ def ponte_rodando(raiz: Path = None) -> bool:
     raiz = raiz or RAIZ
     status = raiz / "ponte" / "status.txt"
     try:
-        texto = status.read_text(encoding="utf-8").strip()
+        texto = status.read_text(encoding="utf-8-sig").strip()
         horario = datetime.strptime(texto[:19], "%Y-%m-%d %H:%M:%S")
     except Exception:
         return False
@@ -54,14 +54,14 @@ def telegram_rodando(raiz: Path = None) -> bool:
     raiz = raiz or RAIZ
     try:
         lock = json.loads(
-            (raiz / "telegram" / "bot.lock.json").read_text(encoding="utf-8"))
+            (raiz / "telegram" / "bot.lock.json").read_text(encoding="utf-8-sig"))
         if 0 <= time.time() - float(lock["heartbeat"]) < 90:
             return True
     except Exception:
         pass
     status = raiz / "telegram" / "status.txt"
     try:
-        texto = status.read_text(encoding="utf-8").strip()
+        texto = status.read_text(encoding="utf-8-sig").strip()
         horario = datetime.strptime(texto[:19], "%Y-%m-%d %H:%M:%S")
     except Exception:
         return False
@@ -74,7 +74,7 @@ def ollama_respondendo(raiz: Path = None) -> bool:
     url = "http://127.0.0.1:11434"
     try:
         config = json.loads(
-            (raiz / "programa" / "config.json").read_text(encoding="utf-8"))
+            (raiz / "programa" / "config.json").read_text(encoding="utf-8-sig"))
         url = config.get("ollama_url", url)
     except Exception:
         pass

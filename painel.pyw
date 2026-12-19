@@ -39,7 +39,7 @@ def ler_config(raiz: Path = None) -> dict:
     raiz = raiz or RAIZ
     try:
         return json.loads(
-            (raiz / "programa" / "config.json").read_text(encoding="utf-8"))
+            (raiz / "programa" / "config.json").read_text(encoding="utf-8-sig"))
     except Exception:
         return {}
 
@@ -87,6 +87,21 @@ def estado_telegram(raiz: Path = None) -> dict:
         except Exception:
             pass
     return {"rodando": rodando, "username": username}
+
+
+def estado_token(raiz: Path = None) -> bool:
+    """True se programa/telegram_token.txt existe e não está vazio.
+
+    Só confere existência/tamanho — nunca lê o conteúdo do token.
+    Ajuda a perceber quando o painel foi aberto da pasta errada
+    (ex.: a cópia pública, que não tem token).
+    """
+    raiz = raiz or RAIZ
+    arquivo = raiz / "programa" / "telegram_token.txt"
+    try:
+        return arquivo.is_file() and arquivo.stat().st_size > 0
+    except Exception:
+        return False
 
 
 def estado_ollama(raiz: Path = None, url: str = None) -> bool:
@@ -166,6 +181,9 @@ def main() -> None:
                           "Fechar esta janela não desliga nada.",
              bg=BRANCO, fg=CINZA, font=("Segoe UI", 10),
              pady=8).pack(fill="x")
+    tk.Label(janela, text=f"Pasta do projeto: {RAIZ}",
+             bg=BRANCO, fg=CINZA, font=("Segoe UI", 8),
+             wraplength=480).pack(fill="x")
 
     linhas = {}
     quadro = tk.Frame(janela, bg=BRANCO)
@@ -214,6 +232,7 @@ def main() -> None:
                 "ollama": estado_ollama(),
                 "ponte": estado_ponte(),
                 "telegram": telegram,
+                "token": estado_token(),
                 "modelo": ler_config().get("modelo", "?"),
                 "registro": montar_registro(),
             }
@@ -234,6 +253,8 @@ def main() -> None:
         texto = "ligado" if tele["rodando"] else "desligado"
         if tele["username"]:
             texto += f"  ({tele['username']})"
+        if not dados.get("token", True):
+            texto += "  — sem token nesta pasta!"
         pintar("telegram", tele["rodando"], texto)
         bolinha, estado = linhas["modelo"]
         bolinha.configure(fg=ROSA_FORTE)

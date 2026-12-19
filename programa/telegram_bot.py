@@ -123,13 +123,24 @@ def liberar_lock(pasta: Path = None) -> None:
         ((pasta or PASTA) / "bot.lock.json").unlink(missing_ok=True)
 
 
-def ler_token() -> str:
-    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+def _limpar_token(texto: str) -> str:
+    """Aceita espaços, quebra de linha e BOM do Bloco de Notas."""
+    return texto.strip().strip("\ufeff").strip().strip(chr(34)).strip(chr(39))
+
+
+def ler_token(arquivo: Path = None) -> str:
+    """Token da variável de ambiente ou de programa/telegram_token.txt.
+
+    O caminho é resolvido a partir da pasta deste script (nunca da
+    pasta de trabalho atual), então funciona ligando pelo painel,
+    por dois cliques ou de qualquer terminal.
+    """
+    token = _limpar_token(os.environ.get("TELEGRAM_BOT_TOKEN", ""))
     if token:
         return token
-    arquivo = AQUI / "telegram_token.txt"
+    arquivo = arquivo or (AQUI / "telegram_token.txt")
     if arquivo.exists():
-        return arquivo.read_text(encoding="utf-8").strip()
+        return _limpar_token(arquivo.read_text(encoding="utf-8-sig"))
     return ""
 
 
@@ -196,9 +207,11 @@ def _rodar() -> int:
     token = ler_token()
     if not token:
         gravar_status("parado: token vazio")
-        gravar_erro("Token vazio/não encontrado. Cole o token do @BotFather "
-                    "em programa/telegram_token.txt (arquivo local, fora do "
-                    "Git) ou defina a variável TELEGRAM_BOT_TOKEN.")
+        gravar_erro("Token vazio/não encontrado. Esperado em: "
+                    f"{AQUI / 'telegram_token.txt'} (arquivo local, fora "
+                    "do Git). Confira se você ligou pelo painel/iniciador "
+                    "da pasta certa do projeto — a cópia pública não tem "
+                    "token. Ou defina a variável TELEGRAM_BOT_TOKEN.")
         return 1
     try:
         eu = chamar_api(token, "getMe", {}, timeout=15)

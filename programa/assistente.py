@@ -88,12 +88,12 @@ def carregar_config() -> dict:
     config = dict(CONFIG_PADRAO)
     caminho = Path(__file__).resolve().parent / "config.json"
     if caminho.exists():
-        config.update(json.loads(caminho.read_text(encoding="utf-8")))
+        config.update(json.loads(caminho.read_text(encoding="utf-8-sig")))
     return config
 
 
 def ler_texto(caminho: Path) -> str:
-    return caminho.read_text(encoding="utf-8") if caminho.exists() else ""
+    return caminho.read_text(encoding="utf-8-sig") if caminho.exists() else ""
 
 
 def normalizar(texto: str) -> str:
@@ -235,7 +235,7 @@ def carregar_historico(config: dict) -> list:
     if not caminho.exists():
         return []
     mensagens = []
-    for linha in caminho.read_text(encoding="utf-8").splitlines():
+    for linha in caminho.read_text(encoding="utf-8-sig").splitlines():
         try:
             item = json.loads(linha)
             if item.get("role") in {"user", "assistant"} and item.get("content"):
