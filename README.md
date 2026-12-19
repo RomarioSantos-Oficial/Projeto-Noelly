@@ -127,3 +127,17 @@ Código sob licença MIT — veja o arquivo `LICENSE`.
    são ignorados.
 4. Para desligar, dois cliques em `parar_telegram.pyw`.
    O PC precisa estar ligado, com Ollama rodando, para o bot responder.
+
+## Ligar tudo de uma vez (ponte + Telegram)
+
+Dois cliques em `iniciar_tudo.pyw` ligam a ponte por arquivos e o bot do
+Telegram juntos, em segundo plano, sem janela e sem roubar foco. Se algum
+já estiver rodando, ele não é duplicado. Não inicia com o Windows.
+Dois cliques em `parar_tudo.pyw` desligam os dois.
+
+A ponte sozinha: `iniciar_ponte.pyw` / `parar_ponte.pyw` — a pergunta vai
+em `ponte/pergunta.txt` e a resposta cai em `ponte/resposta.txt`.
+
+Se o Ollama não estiver respondendo ao ligar, o aviso fica registrado em
+`status_tudo.txt` (nada abre na tela) e os dois sobem mesmo assim, passando
+a responder quando o Ollama abrir.
