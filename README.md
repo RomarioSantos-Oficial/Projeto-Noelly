@@ -152,3 +152,13 @@ em `ponte/pergunta.txt` e a resposta cai em `ponte/resposta.txt`.
 Se o Ollama não estiver respondendo ao ligar, o aviso fica registrado em
 `status_tudo.txt` (nada abre na tela) e os dois sobem mesmo assim, passando
 a responder quando o Ollama abrir.
+
+## Painel visual (ver o que está acontecendo)
+
+Dois cliques em `painel.pyw` abrem uma janela simples mostrando, com
+bolinha verde/vermelha, se o Ollama, a ponte e o bot do Telegram estão
+ligados, qual modelo está configurado e as últimas linhas de registro
+(atualiza sozinho a cada poucos segundos). Botões grandes: **Ligar
+tudo**, **Desligar tudo** e **Testar conversa** (pergunta de teste ao
+núcleo local, sem passar pelo Telegram). Fechar o painel não desliga o
+bot nem a ponte, e o painel não inicia com o Windows.
