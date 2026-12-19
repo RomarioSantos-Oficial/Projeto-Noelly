@@ -13,7 +13,9 @@ def main() -> None:
     for pasta in ("ponte", "telegram"):
         destino = RAIZ / pasta
         destino.mkdir(exist_ok=True)
-        (destino / "parar.flag").write_text("parar\n", encoding="utf-8")
+        (destino / "parar.flag").write_text(
+            datetime.now().strftime("%Y-%m-%d %H:%M:%S") + "\n",
+            encoding="utf-8")
     horario = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     (RAIZ / "status_tudo.txt").write_text(
         f"{horario} - Parada pedida: ponte e bot do Telegram encerrando.\n",

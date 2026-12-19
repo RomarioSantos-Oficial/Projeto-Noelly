@@ -123,8 +123,8 @@ Código sob licença MIT — veja o arquivo `LICENSE`.
 3. Ligue com dois cliques em `iniciar_telegram.pyw` (sem janela; não inicia
    com o Windows). Mande uma mensagem ao bot: ele responde informando o seu
    `chat_id`. Coloque esse número em `telegram_chat_id` no
-   `programa/config.json` e reinicie o bot. Só esse chat conversa; os outros
-   são ignorados.
+   `programa/config.json` — vale sem reiniciar, a config é relida a cada
+   mensagem. Só esse chat conversa; os outros são ignorados.
 4. Para desligar, dois cliques em `parar_telegram.pyw`.
    O PC precisa estar ligado, com Ollama rodando, para o bot responder.
 
@@ -134,8 +134,10 @@ o bot certo que você está chamando no Telegram). Erros ficam em
 `telegram/erro.txt`, sem o token: token vazio/inválido/revogado aparece
 escrito lá. Status com mais de 90 segundos significa processo morto;
 nesse caso `iniciar_tudo.pyw`/`iniciar_telegram.pyw` relançam o bot
-sozinhos. Para reiniciar na mão: `parar_tudo.pyw`, esperar alguns
-segundos e `iniciar_tudo.pyw`.
+sozinhos. O bot é instância única (`telegram/bot.lock.json` com PID +
+heartbeat): segunda cópia encerra sozinha e `parar_tudo.pyw` encerra
+todas em poucos segundos. Para reiniciar na mão: `parar_tudo.pyw`,
+esperar ~10 segundos e `iniciar_tudo.pyw`.
 
 ## Ligar tudo de uma vez (ponte + Telegram)
 

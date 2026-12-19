@@ -9,6 +9,9 @@ SEGURANÇA DO TOKEN
   no arquivo local acima, no seu próprio computador.
 - Só o chat_id autorizado em config.json (telegram_chat_id) conversa.
   Sem chat_id configurado, o bot só informa o chat_id de quem chamou.
+  A config é relida a cada mensagem: mudar o chat_id vale sem reiniciar.
+- Instância única: telegram/bot.lock.json guarda PID + heartbeat.
+  Segunda cópia encerra sozinha; parar.flag encerra todas.
 """
 import json
 import os
@@ -30,6 +33,8 @@ except ImportError:  # versão pública
 
 API = "https://api.telegram.org/bot{token}/{metodo}"
 PASTA = RAIZ / "telegram"
+LOCK = PASTA / "bot.lock.json"
+LOCK_MAX_IDADE = 90  # segundos sem heartbeat = processo morto
 
 
 def agora() -> str:
@@ -67,6 +72,55 @@ def descrever_erro(erro: Exception) -> str:
                     f"mensagens (HTTP 409 {detalhe}).")
         return f"erro HTTP {erro.code} {detalhe}".strip()
     return f"{type(erro).__name__}: {erro}"
+
+
+def _ler_lock(pasta: Path = None):
+    pasta = pasta or PASTA
+    try:
+        return json.loads((pasta / "bot.lock.json").read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
+def lock_fresco(pasta: Path = None, agora_ts: float = None) -> bool:
+    """True se outra cópia viva segura o lock (heartbeat < 90s)."""
+    dados = _ler_lock(pasta)
+    if not dados:
+        return False
+    try:
+        idade = (agora_ts or time.time()) - float(dados["heartbeat"])
+    except Exception:
+        return False
+    return 0 <= idade < LOCK_MAX_IDADE
+
+
+def adquirir_lock(pasta: Path = None) -> bool:
+    """Trava de instância única. False = já há cópia viva; encerre."""
+    pasta = pasta or PASTA
+    pasta.mkdir(exist_ok=True)
+    dados = _ler_lock(pasta)
+    if dados and dados.get("pid") != os.getpid() and lock_fresco(pasta):
+        return False
+    _gravar_lock(pasta)
+    return True
+
+
+def _gravar_lock(pasta: Path = None) -> None:
+    pasta = pasta or PASTA
+    pasta.mkdir(exist_ok=True)
+    (pasta / "bot.lock.json").write_text(json.dumps(
+        {"pid": os.getpid(), "heartbeat": time.time(),
+         "horario": agora()}), encoding="utf-8")
+
+
+def ainda_dono_do_lock(pasta: Path = None) -> bool:
+    dados = _ler_lock(pasta)
+    return bool(dados) and dados.get("pid") == os.getpid()
+
+
+def liberar_lock(pasta: Path = None) -> None:
+    if ainda_dono_do_lock(pasta):
+        ((pasta or PASTA) / "bot.lock.json").unlink(missing_ok=True)
 
 
 def ler_token() -> str:
@@ -110,8 +164,8 @@ def decidir_resposta(chat_id, texto: str, config: dict, historico: list,
     autorizado = config.get("telegram_chat_id")
     if autorizado in (None, "", 0):
         return (f"Seu chat_id é {chat_id}. Coloque esse número em "
-                "telegram_chat_id no programa/config.json e reinicie o bot "
-                "para liberar a conversa.")
+                "telegram_chat_id no programa/config.json para liberar a "
+                "conversa (vale sem reiniciar).")
     if str(chat_id) != str(autorizado):
         return ""
     if nucleo.normalizar(texto) in {"limpar historico", "esquecer conversa"}:
@@ -128,6 +182,17 @@ def parar_pedido() -> bool:
 
 def main() -> int:
     PASTA.mkdir(exist_ok=True)
+    if not adquirir_lock():
+        gravar_erro("Outra cópia do bot já está rodando; esta encerrou "
+                    "sozinha (instância única).")
+        return 2
+    try:
+        return _rodar()
+    finally:
+        liberar_lock()
+
+
+def _rodar() -> int:
     token = ler_token()
     if not token:
         gravar_status("parado: token vazio")
@@ -144,17 +209,17 @@ def main() -> int:
         return 1
     config = nucleo.carregar_config()
     historico = nucleo.carregar_historico(config)
-    (PASTA / "parar.flag").unlink(missing_ok=True)
     gravar_status(f"rodando (@{username})")
     offset = None
     try:
-        while not parar_pedido():
+        while not parar_pedido() and ainda_dono_do_lock():
+            _gravar_lock()  # heartbeat do lock
             gravar_status(f"rodando (@{username})")  # heartbeat
             try:
-                dados = {"timeout": 25}
+                dados = {"timeout": 5}  # curto: parar.flag é visto logo
                 if offset is not None:
                     dados["offset"] = offset
-                resultado = chamar_api(token, "getUpdates", dados, timeout=35)
+                resultado = chamar_api(token, "getUpdates", dados, timeout=15)
                 if not resultado.get("ok", True):
                     raise RuntimeError(
                         f"API recusou getUpdates: "
@@ -163,13 +228,21 @@ def main() -> int:
             except Exception as erro:  # rede/token: registra, espera, tenta de novo
                 gravar_status("erro ao ler mensagens (tentando de novo)")
                 gravar_erro(descrever_erro(erro))
-                time.sleep(5)
+                for _ in range(5):
+                    if parar_pedido():
+                        break
+                    time.sleep(1)
                 continue
+            if parar_pedido() or not ainda_dono_do_lock():
+                break
             for update in resultado.get("result", []):
+                if parar_pedido():
+                    break
                 offset = update["update_id"] + 1
                 chat_id, texto = extrair_mensagem(update)
                 if chat_id is None:
                     continue
+                config = nucleo.carregar_config()  # relê a cada mensagem
                 try:
                     resposta = decidir_resposta(chat_id, texto, config, historico)
                 except Exception as erro:

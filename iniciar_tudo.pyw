@@ -12,6 +12,7 @@ eles passam a responder quando o Ollama abrir.
 import json
 import subprocess
 import sys
+import time
 import urllib.request
 from datetime import datetime
 from pathlib import Path
@@ -51,6 +52,13 @@ def telegram_rodando(raiz: Path = None) -> bool:
     então o bot é relançado em vez de ficar mudo para sempre.
     """
     raiz = raiz or RAIZ
+    try:
+        lock = json.loads(
+            (raiz / "telegram" / "bot.lock.json").read_text(encoding="utf-8"))
+        if 0 <= time.time() - float(lock["heartbeat"]) < 90:
+            return True
+    except Exception:
+        pass
     status = raiz / "telegram" / "status.txt"
     try:
         texto = status.read_text(encoding="utf-8").strip()
@@ -102,6 +110,8 @@ def main() -> None:
     if telegram_rodando():
         linhas.append("Bot do Telegram já estava rodando (não duplicado).")
     else:
+        (RAIZ / "telegram").mkdir(exist_ok=True)
+        (RAIZ / "telegram" / "parar.flag").unlink(missing_ok=True)
         ligar("iniciar_telegram.pyw")
         linhas.append("Bot do Telegram ligado em segundo plano.")
     gravar_status(linhas)
