@@ -45,12 +45,20 @@ def ponte_rodando(raiz: Path = None) -> bool:
 
 
 def telegram_rodando(raiz: Path = None) -> bool:
+    """Heartbeat do bot a cada ciclo; fresco (<90s) = rodando.
+
+    Status velho ou sem horário (formato antigo) = processo morto,
+    então o bot é relançado em vez de ficar mudo para sempre.
+    """
     raiz = raiz or RAIZ
     status = raiz / "telegram" / "status.txt"
     try:
-        return status.read_text(encoding="utf-8").strip() == "rodando"
+        texto = status.read_text(encoding="utf-8").strip()
+        horario = datetime.strptime(texto[:19], "%Y-%m-%d %H:%M:%S")
     except Exception:
         return False
+    idade = (datetime.now() - horario).total_seconds()
+    return 0 <= idade < 90 and "rodando" in texto
 
 
 def ollama_respondendo(raiz: Path = None) -> bool:

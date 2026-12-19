@@ -128,6 +128,15 @@ Código sob licença MIT — veja o arquivo `LICENSE`.
 4. Para desligar, dois cliques em `parar_telegram.pyw`.
    O PC precisa estar ligado, com Ollama rodando, para o bot responder.
 
+**Se o bot ficar mudo:** confira `telegram/status.txt` — ele grava um
+heartbeat com horário e o `@username` do bot a cada ciclo (confirme que é
+o bot certo que você está chamando no Telegram). Erros ficam em
+`telegram/erro.txt`, sem o token: token vazio/inválido/revogado aparece
+escrito lá. Status com mais de 90 segundos significa processo morto;
+nesse caso `iniciar_tudo.pyw`/`iniciar_telegram.pyw` relançam o bot
+sozinhos. Para reiniciar na mão: `parar_tudo.pyw`, esperar alguns
+segundos e `iniciar_tudo.pyw`.
+
 ## Ligar tudo de uma vez (ponte + Telegram)
 
 Dois cliques em `iniciar_tudo.pyw` ligam a ponte por arquivos e o bot do

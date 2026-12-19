@@ -14,7 +14,9 @@ import json
 import os
 import sys
 import time
+import urllib.error
 import urllib.request
+from datetime import datetime
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
@@ -27,6 +29,44 @@ except ImportError:  # versão pública
     import assistente as nucleo
 
 API = "https://api.telegram.org/bot{token}/{metodo}"
+PASTA = RAIZ / "telegram"
+
+
+def agora() -> str:
+    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+def gravar_status(texto: str) -> None:
+    """Status sempre com horário: heartbeat para detectar processo morto."""
+    PASTA.mkdir(exist_ok=True)
+    (PASTA / "status.txt").write_text(f"{agora()} - {texto}\n", encoding="utf-8")
+
+
+def gravar_erro(texto: str) -> None:
+    """Log de erro sem token: só horário + descrição segura do erro."""
+    PASTA.mkdir(exist_ok=True)
+    with (PASTA / "erro.txt").open("a", encoding="utf-8") as f:
+        f.write(f"{agora()} - {texto}\n")
+
+
+def descrever_erro(erro: Exception) -> str:
+    """Descrição segura: código/descrição da API, nunca a URL (tem o token)."""
+    if isinstance(erro, urllib.error.HTTPError):
+        detalhe = ""
+        try:
+            corpo = json.loads(erro.read().decode("utf-8"))
+            detalhe = f" {corpo.get('error_code', '')} {corpo.get('description', '')}".strip()
+        except Exception:
+            pass
+        if erro.code in (401, 404):
+            return (f"token inválido ou revogado (HTTP {erro.code} {detalhe}). "
+                    "Gere um token novo no @BotFather e cole em "
+                    "programa/telegram_token.txt.")
+        if erro.code == 409:
+            return (f"conflito: outra instância do bot já está lendo as "
+                    f"mensagens (HTTP 409 {detalhe}).")
+        return f"erro HTTP {erro.code} {detalhe}".strip()
+    return f"{type(erro).__name__}: {erro}"
 
 
 def ler_token() -> str:
@@ -87,29 +127,42 @@ def parar_pedido() -> bool:
 
 
 def main() -> int:
+    PASTA.mkdir(exist_ok=True)
     token = ler_token()
     if not token:
-        print("Token não encontrado. Cole o token do @BotFather em "
-              "programa/telegram_token.txt (arquivo local, fora do Git) "
-              "ou defina a variável TELEGRAM_BOT_TOKEN.")
+        gravar_status("parado: token vazio")
+        gravar_erro("Token vazio/não encontrado. Cole o token do @BotFather "
+                    "em programa/telegram_token.txt (arquivo local, fora do "
+                    "Git) ou defina a variável TELEGRAM_BOT_TOKEN.")
+        return 1
+    try:
+        eu = chamar_api(token, "getMe", {}, timeout=15)
+        username = (eu.get("result") or {}).get("username", "?")
+    except Exception as erro:
+        gravar_status("parado: token não validado")
+        gravar_erro(f"Validação do token falhou: {descrever_erro(erro)}")
         return 1
     config = nucleo.carregar_config()
     historico = nucleo.carregar_historico(config)
-    pasta = RAIZ / "telegram"
-    pasta.mkdir(exist_ok=True)
-    (pasta / "parar.flag").unlink(missing_ok=True)
-    (pasta / "status.txt").write_text("rodando\n", encoding="utf-8")
+    (PASTA / "parar.flag").unlink(missing_ok=True)
+    gravar_status(f"rodando (@{username})")
     offset = None
     try:
         while not parar_pedido():
+            gravar_status(f"rodando (@{username})")  # heartbeat
             try:
                 dados = {"timeout": 25}
                 if offset is not None:
                     dados["offset"] = offset
                 resultado = chamar_api(token, "getUpdates", dados, timeout=35)
-            except Exception as erro:  # rede/token: espera e tenta de novo
-                (pasta / "status.txt").write_text(
-                    f"erro: {type(erro).__name__}\n", encoding="utf-8")
+                if not resultado.get("ok", True):
+                    raise RuntimeError(
+                        f"API recusou getUpdates: "
+                        f"{resultado.get('error_code', '')} "
+                        f"{resultado.get('description', '')}".strip())
+            except Exception as erro:  # rede/token: registra, espera, tenta de novo
+                gravar_status("erro ao ler mensagens (tentando de novo)")
+                gravar_erro(descrever_erro(erro))
                 time.sleep(5)
                 continue
             for update in resultado.get("result", []):
@@ -119,17 +172,22 @@ def main() -> int:
                     continue
                 try:
                     resposta = decidir_resposta(chat_id, texto, config, historico)
-                except Exception:
+                except Exception as erro:
+                    gravar_erro(f"Erro ao responder: {descrever_erro(erro)}")
                     resposta = ("Deu um erro aqui no meu computador "
                                 "(Ollama fechado?). Tenta de novo já já.")
                 if resposta:
-                    enviar(token, chat_id, resposta)
+                    try:
+                        enviar(token, chat_id, resposta)
+                    except Exception as erro:
+                        gravar_erro(f"Erro ao enviar: {descrever_erro(erro)}")
+                        continue
                     historico = (historico + [
                         {"role": "user", "content": texto},
                         {"role": "assistant", "content": resposta},
                     ])[-config.get("historico_max_mensagens", 12):]
     finally:
-        (pasta / "status.txt").write_text("parado\n", encoding="utf-8")
+        gravar_status("parado")
     return 0
 
 
