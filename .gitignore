@@ -1,0 +1,24 @@
+# Segredos — nunca sobem para o GitHub, nem em repositório privado
+.env
+*.env
+*token*
+*secret*
+*senha*
+*.key
+*.pem
+credentials*
+
+# Dados privados locais e aprendizado ainda não revisado
+dados-locais/
+aprendizado-pendente/
+conversas/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Sistema
+Thumbs.db
+Desktop.ini
+.DS_Store

@@ -1,0 +1,98 @@
+# Projeto Noelle — chat local com memória e personalidade plugáveis
+
+Um programa simples, gratuito e aberto para conversar com um modelo de IA
+**rodando 100% no seu computador**, usando arquivos Markdown como
+personalidade e memória. Sem nuvem, sem mensalidade, sem enviar suas
+conversas para ninguém.
+
+> Esta é a **versão pública** do projeto: só o código genérico e arquivos
+> de exemplo fictícios. Memória, personalidade e skills pessoais de cada
+> pessoa ficam fora daqui, nos arquivos locais dela.
+
+## Como funciona
+
+```
+Sua mensagem
+   │
+   ▼
+programa/assistente.py
+   ├── lê personalidade/personalidade.md  (quem a assistente é)
+   ├── busca trechos relevantes em memoria/memoria.md
+   ├── consulta o índice de skills em skills/INDICE.md
+   └── monta o contexto e envia para o modelo local
+   │
+   ▼
+Ollama (http://127.0.0.1:11434) com um modelo aberto
+   │
+   ▼
+Resposta no seu terminal
+```
+
+A memória não é "treinada" no modelo: ela é **consultada** a cada
+conversa. Para a assistente aprender algo novo, basta editar os arquivos
+Markdown — sem retreinar nada.
+
+## Requisitos
+
+- Python 3.10 ou mais novo (só biblioteca padrão, nada para instalar)
+- [Ollama](https://ollama.com) instalado, com um modelo aberto baixado.
+  Exemplo para placas de vídeo com 8 GB de memória:
+
+```bash
+ollama pull qwen3:8b
+```
+
+Você pode trocar o modelo em `programa/config.json` por qualquer outro
+modelo aberto que caiba no seu computador.
+
+## Uso
+
+```bash
+# Teste sem modelo real: confere a busca na memória e a montagem do contexto
+python programa/assistente.py --teste
+
+# Conversa interativa no terminal
+python programa/assistente.py
+
+# Uma mensagem só
+python programa/assistente.py "O que você sabe sobre mim?"
+```
+
+## Personalizando
+
+1. Edite `personalidade/personalidade.md`: nome, jeito de falar e regras
+   da sua assistente. O arquivo incluído é um exemplo fictício.
+2. Edite `memoria/memoria.md`: fatos, preferências e combinados que ela
+   deve lembrar. O arquivo incluído é um exemplo fictício.
+3. Adicione skills em `skills/`: guias em Markdown do que ela sabe fazer,
+   registrados em `skills/INDICE.md`. Há uma skill de exemplo incluída.
+4. Ajuste modelo, endereço do Ollama e temperatura em
+   `programa/config.json` (veja `programa/config.example.json`).
+
+## Roadmap e integrações opcionais
+
+Projetos abertos já prontos podem ser aproveitados como integrações,
+avaliados um por um e respeitando a licença de cada um — sem embutir
+código de terceiros neste pacote:
+
+- **Letta** (Apache 2.0): núcleo de memória futuro recomendado.
+- **Mem0** (Apache 2.0): camada de memória alternativa.
+- **Open WebUI** (licença própria): interface gráfica opcional.
+- **Khoj** (AGPL-3.0): apenas referência; nada de copiar código dele sem
+  tratar a licença antes.
+
+Detalhes e regras de adoção em
+[`docs/integracoes.md`](docs/integracoes.md).
+
+## Privacidade
+
+- Seus arquivos pessoais de memória e personalidade **não** devem ser
+  publicados. O `.gitignore` já bloqueia segredos e pastas de dados
+  locais, mas confira sempre antes de subir qualquer coisa para um
+  repositório público.
+- Senhas, tokens e chaves de API nunca entram no Git, nem em repositório
+  privado.
+
+## Licença
+
+Código sob licença MIT — veja o arquivo `LICENSE`.
