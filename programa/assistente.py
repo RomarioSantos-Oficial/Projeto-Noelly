@@ -15,7 +15,9 @@ Uso:
     python programa/<arquivo>.py --falar "oi" # responde e fala (voz local)
     python programa/<arquivo>.py --ouvir arquivo.wav  # transcreve (opcional)
 
-Na conversa: "lembra que ..." / "anota que ..." registra aprendizado pendente;
+Na conversa: "lembra que ..." registra aprendizado pendente — e correções,
+ensinamentos e preferências repetidas também são detectados sozinhos
+(programa/aprendizado.py), sempre pendentes de aprovação no painel.
 "limpar histórico" apaga o histórico salvo; "sair" encerra.
 Somente biblioteca padrão do Python — nada para instalar além do Ollama.
 """
@@ -28,6 +30,9 @@ import urllib.error
 import urllib.request
 from datetime import datetime
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import aprendizado
 
 RAIZ = Path(__file__).resolve().parent.parent
 CONFIG_PADRAO = {
@@ -142,7 +147,7 @@ def trechos_da_memoria() -> list:
                 bloco_atual = []
         if bloco_atual:
             trechos.append((secao, " ".join(" ".join(bloco_atual).split())))
-    return [(s, t) for s, t in trechos if len(t) >= 40]
+    return [(s, t) for s, t in trechos if len(t) >= 10]
 
 
 def resumo_da_memoria() -> str:
@@ -202,6 +207,11 @@ def arquivo_personalidade() -> Path:
 
 def montar_contexto(mensagem: str, config: dict) -> str:
     partes = [ler_texto(arquivo_personalidade())]
+    correcoes = aprendizado.correcoes_aprovadas(RAIZ)
+    if correcoes:
+        partes.append(
+            "## Correções aprovadas (prioridade: não repita estes erros)\n\n"
+            + "\n".join(f"- {c}" for c in correcoes))
     resumo = resumo_da_memoria()
     if resumo:
         partes.append("## Resumo de quem você acompanha (sempre presente)\n\n" + resumo)
@@ -268,27 +278,15 @@ def limpar_historico() -> bool:
 
 # --- Aprender com o uso: pendente para revisão, nunca memória automática ---
 
-PADRAO_APRENDER = re.compile(
-    r"^(?:lembra|anota|guarda|aprende)(?:\s+que|\s*:)?\s+(.+)$", re.IGNORECASE)
-
-
-def registrar_aprendizado(mensagem: str, config: dict):
-    """Se a mensagem pede para lembrar algo, grava em aprendizado-pendente/."""
+def registrar_aprendizado(mensagem: str, config: dict,
+                          historico: list = None, origem: str = "terminal"):
+    """Detecção automática (correção/ensinamento/preferência repetida
+    e o "lembra que" de sempre) -> pendente para revisão no painel.
+    Segredo (senha/token/chave/código) nunca é registrado."""
     if not config.get("aprender_com_uso"):
         return None
-    casamento = PADRAO_APRENDER.match(mensagem.strip())
-    if not casamento:
-        return None
-    fato = casamento.group(1).strip(" .")
-    if len(fato) < 4:
-        return None
-    pasta = RAIZ / "aprendizado-pendente"
-    pasta.mkdir(parents=True, exist_ok=True)
-    caminho = pasta / "pendentes.md"
-    agora = datetime.now().strftime("%Y-%m-%d %H:%M")
-    with caminho.open("a", encoding="utf-8") as arquivo:
-        arquivo.write(f"- [{agora}] (pendente de revisão) {fato}\n")
-    return fato
+    return aprendizado.detectar_e_registrar(
+        mensagem, historico or [], RAIZ, origem=origem)
 
 
 # --- Resposta: limpa excesso de emoji/melosidade do modelo ---
@@ -339,14 +337,22 @@ def conversar_com_ollama(mensagem: str, historico: list, config: dict) -> str:
     return limpar_resposta(dados["message"]["content"].strip())
 
 
-def responder(mensagem: str, historico: list, config: dict) -> str:
-    """Resposta completa: aprendizado pendente + modelo + histórico salvo."""
-    fato = registrar_aprendizado(mensagem, config)
+def responder(mensagem: str, historico: list, config: dict,
+              origem: str = "terminal",
+              registrar_historico: bool = True) -> str:
+    """Resposta completa: aprendizado pendente + modelo + histórico salvo.
+
+    ``origem``: "terminal", "ponte" ou "telegram" — o aprendizado
+    detectado guarda de onde veio. A ponte não salva histórico.
+    """
+    fato = registrar_aprendizado(mensagem, config, historico, origem)
     resposta = conversar_com_ollama(mensagem, historico, config)
     if fato:
-        resposta += ("\n\n(Anotei isso em aprendizado-pendente/ para revisão; "
-                     "só vira memória permanente depois de conferido.)")
-    salvar_historico(mensagem, resposta, config)
+        resposta += ("\n\n(Anotei isso como aprendizado pendente; "
+                     "só vira memória depois da sua aprovação no painel, "
+                     "aba Aprendizados.)")
+    if registrar_historico:
+        salvar_historico(mensagem, resposta, config)
     return resposta
 
 

@@ -66,12 +66,32 @@ python programa/assistente.py "O que você sabe sobre mim?"
 - **Histórico da conversa**: as últimas mensagens são salvas em
   `conversas/historico.jsonl` (fora do Git) e voltam no contexto.
   Na conversa, digite `limpar histórico` para apagar.
-- **Aprender com o uso**: "lembra que ..." / "anota que ..." registra o fato
-  em `aprendizado-pendente/pendentes.md`, pendente de revisão — nunca vira
-  memória permanente sozinho.
+- **Aprender com o uso**: correções, ensinamentos e preferências
+  repetidas são detectados sozinhos (e "lembra que ..." continua);
+  tudo fica pendente de revisão — nunca vira memória sozinho.
+  Veja "Aprendizado próprio" abaixo.
 - **Voz local opcional** (desligada por padrão, nada baixa sozinho):
   `--falar` usa a voz do Windows; `--ouvir arquivo.wav` transcreve com
   faster-whisper se instalado. Veja `docs/voz-local.md`.
+
+## Aprendizado próprio (com a sua aprovação)
+
+A assistente detecta sozinha, na conversa (terminal, ponte e Telegram),
+correções ("errado", "na verdade..."), ensinamentos ("eu gosto de...",
+"meu projeto é...") e preferências repetidas — sem precisar dizer
+"lembra que" (que continua valendo). Frase com senha/token/chave/código
+nunca é registrada. Tudo vira item pendente em `aprendizado-pendente/`
+(`pendentes.jsonl` estruturado + `pendentes.md` legível); **nada vira
+memória sem a sua aprovação** na aba **Aprendizados** do `painel.pyw`
+(lista com contagem, Aprovar/Descartar por item). Item aprovado vai para
+`memoria/aprendidos-<categoria>.md` (`sobre-ele`, `projetos`,
+`preferencias`, `correcoes`) e a busca de memória passa a enxergá-lo;
+correções aprovadas entram sempre no contexto, com prioridade, para o
+erro não se repetir. O botão **Revisar memória** junta duplicados,
+atualiza `memoria/resumo.md` e deixa backup datado + log da
+consolidação — nada aprovado some sem registro. Detalhes em
+[`docs/aprendizado.md`](docs/aprendizado.md). Testes sem Ollama:
+`python programa/teste_aprendizado.py`.
 
 ## Personalizando
 

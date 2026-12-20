@@ -28,3 +28,6 @@ telegram/
 # Estado local da ponte e do iniciador único
 ponte/
 status_tudo.txt
+memoria/aprendidos-*.md
+memoria/backup-consolidacao-*/
+memoria/consolidacao.log.md

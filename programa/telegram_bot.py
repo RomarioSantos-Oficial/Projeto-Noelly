@@ -183,8 +183,10 @@ def decidir_resposta(chat_id, texto: str, config: dict, historico: list,
         nucleo.limpar_historico()
         historico.clear()
         return "Histórico apagado."
-    responder_fn = responder_fn or nucleo.responder
-    return responder_fn(texto, historico, config)
+    if responder_fn is not None:
+        return responder_fn(texto, historico, config)
+    # Núcleo compartilhado: aprendizado detectado guarda a origem.
+    return nucleo.responder(texto, historico, config, origem="telegram")
 
 
 def parar_pedido() -> bool:

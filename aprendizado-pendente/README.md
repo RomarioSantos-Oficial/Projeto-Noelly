@@ -1,6 +1,9 @@
 # Aprendizado pendente
 
-Quando a pessoa diz "lembra que ..." ou "anota que ...", o fato é registrado
-em `pendentes.md` nesta pasta, **pendente de revisão**. Nada aqui vira memória
-permanente sozinho: revise, corrija e só então copie o que valer para
-`memoria/memoria.md`. Esta pasta fica fora do Git (ver `.gitignore`).
+Correções, ensinamentos e preferências repetidas detectados na conversa
+(e o "lembra que ..." de sempre) caem aqui, **pendentes de revisão**:
+`pendentes.jsonl` (estruturado) e `pendentes.md` (legível). Segredo
+(senha/token/chave/código) nunca é registrado. Nada aqui vira memória
+sozinho: aprove ou descarte na aba **Aprendizados** do `painel.pyw`.
+Aprovado vai para `memoria/aprendidos-<categoria>.md`; decisões ficam
+registradas em `decisoes.jsonl`. Esta pasta fica fora do Git.

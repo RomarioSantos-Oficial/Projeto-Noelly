@@ -72,7 +72,10 @@ def main() -> None:
             gravar_status("pergunta recebida, chamando o modelo local...")
             inicio = time.time()
             try:
-                resposta = nucleo.conversar_com_ollama(pergunta, [], config)
+                config = nucleo.carregar_config()
+                resposta = nucleo.responder(
+                    pergunta, nucleo.carregar_historico(config), config,
+                    origem="ponte", registrar_historico=False)
                 texto = (
                     "=== Resposta da IA local ===\n"
                     f"Horario: {agora()}\n"

@@ -7,6 +7,11 @@ registro. Botões grandes ligam/desligam tudo (reutilizando
 iniciar_tudo.pyw/parar_tudo.pyw, sem duplicar instâncias) e testam
 uma conversa com o núcleo local, sem passar pelo Telegram.
 
+Aba "Aprendizados": lista o que ela detectou na conversa (correções,
+ensinamentos, preferências repetidas) pendente de revisão, com
+Aprovar/Descartar por item e "Revisar memória" (consolidação).
+Nada vira memória sem aprovação aqui.
+
 Fechar o painel NÃO desliga o bot nem a ponte. O painel não inicia
 com o Windows: só abre quando você der dois cliques nele.
 Só biblioteca padrão (tkinter).
@@ -160,11 +165,50 @@ def testar_conversa(raiz: Path = None) -> str:
         sys.path.remove(str(programa))
 
 
+
+# ---------- aprendizados (aba de revisão) ----------
+
+def _modulo_aprendizado(raiz: Path = None):
+    """Carrega programa/aprendizado.py da pasta do projeto."""
+    import importlib.util
+    raiz = raiz or RAIZ
+    caminho = raiz / "programa" / "aprendizado.py"
+    if not caminho.exists():
+        caminho = RAIZ / "programa" / "aprendizado.py"
+    spec = importlib.util.spec_from_file_location("aprendizado", caminho)
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+def listar_aprendizados(raiz: Path = None) -> list:
+    raiz = raiz or RAIZ
+    try:
+        return _modulo_aprendizado(raiz).listar_pendentes(raiz)
+    except Exception:
+        return []
+
+
+def aprovar_aprendizado(ident: str, raiz: Path = None):
+    raiz = raiz or RAIZ
+    return _modulo_aprendizado(raiz).aprovar(raiz, ident)
+
+
+def descartar_aprendizado(ident: str, raiz: Path = None):
+    raiz = raiz or RAIZ
+    return _modulo_aprendizado(raiz).descartar(raiz, ident)
+
+
+def revisar_memoria(raiz: Path = None) -> dict:
+    raiz = raiz or RAIZ
+    return _modulo_aprendizado(raiz).consolidar(raiz)
+
+
 # ---------- janela ----------
 
 def main() -> None:
     import tkinter as tk
-    from tkinter import scrolledtext
+    from tkinter import scrolledtext, ttk
 
     config = ler_config()
     nome = config.get("nome_assistente", "Noelle")
@@ -172,21 +216,27 @@ def main() -> None:
     janela = tk.Tk()
     janela.title(f"Projeto {nome}")
     janela.configure(bg=BRANCO)
-    janela.geometry("520x640")
-    janela.minsize(460, 560)
+    janela.geometry("560x720")
+    janela.minsize(500, 620)
 
     tk.Label(janela, text=f"Projeto {nome} 💗", bg=ROSA, fg=PRETO,
              font=("Segoe UI", 20, "bold"), pady=14).pack(fill="x")
-    tk.Label(janela, text="Veja aqui se está tudo ligado. "
+    abas = ttk.Notebook(janela)
+    aba_status = tk.Frame(abas, bg=BRANCO)
+    aba_aprend = tk.Frame(abas, bg=BRANCO)
+    abas.add(aba_status, text="Status")
+    abas.add(aba_aprend, text="Aprendizados")
+    abas.pack(fill="both", expand=True)
+    tk.Label(aba_status, text="Veja aqui se está tudo ligado. "
                           "Fechar esta janela não desliga nada.",
              bg=BRANCO, fg=CINZA, font=("Segoe UI", 10),
              pady=8).pack(fill="x")
-    tk.Label(janela, text=f"Pasta do projeto: {RAIZ}",
+    tk.Label(aba_status, text=f"Pasta do projeto: {RAIZ}",
              bg=BRANCO, fg=CINZA, font=("Segoe UI", 8),
              wraplength=480).pack(fill="x")
 
     linhas = {}
-    quadro = tk.Frame(janela, bg=BRANCO)
+    quadro = tk.Frame(aba_status, bg=BRANCO)
     quadro.pack(fill="x", padx=24, pady=6)
     for chave, rotulo in [("ollama", "Ollama (o cérebro)"),
                           ("ponte", "Ponte (conversa comigo)"),
@@ -205,7 +255,7 @@ def main() -> None:
         estado.pack(side="left")
         linhas[chave] = (bolinha, estado)
 
-    botoes = tk.Frame(janela, bg=BRANCO)
+    botoes = tk.Frame(aba_status, bg=BRANCO)
     botoes.pack(fill="x", padx=24, pady=12)
 
     def botao(texto, comando, cor):
@@ -214,7 +264,7 @@ def main() -> None:
                          relief="flat", pady=12, cursor="hand2")
 
     registro = scrolledtext.ScrolledText(
-        janela, height=10, font=("Consolas", 9), bg="#fdf2f6",
+        aba_status, height=10, font=("Consolas", 9), bg="#fdf2f6",
         fg=PRETO, relief="flat", wrap="word")
     registro.pack(fill="both", expand=True, padx=24, pady=(0, 16))
     registro.configure(state="disabled")
@@ -224,6 +274,102 @@ def main() -> None:
         registro.delete("1.0", "end")
         registro.insert("end", texto)
         registro.configure(state="disabled")
+
+
+    # ----- aba Aprendizados -----
+    tk.Label(aba_aprend, text="O que ela aprendeu na conversa, "
+                              "esperando sua aprovação.",
+             bg=BRANCO, fg=CINZA, font=("Segoe UI", 10),
+             pady=8).pack(fill="x")
+    contagem = tk.Label(aba_aprend, text="Pendentes: …", bg=BRANCO,
+                        fg=PRETO, font=("Segoe UI", 12, "bold"))
+    contagem.pack(fill="x", padx=24, anchor="w")
+    lista = tk.Listbox(aba_aprend, font=("Segoe UI", 11), height=12,
+                       relief="flat", bg="#fdf2f6", fg=PRETO,
+                       selectbackground=ROSA, selectforeground=PRETO)
+    lista.pack(fill="both", expand=True, padx=24, pady=8)
+    detalhe = tk.Label(aba_aprend, text="Selecione um item para ver "
+                                        "os detalhes.", bg=BRANCO,
+                       fg=CINZA, font=("Segoe UI", 10),
+                       wraplength=500, justify="left")
+    detalhe.pack(fill="x", padx=24)
+    aviso = tk.Label(aba_aprend, text="", bg=BRANCO, fg=ROSA_FORTE,
+                     font=("Segoe UI", 11, "bold"), wraplength=500)
+    aviso.pack(fill="x", padx=24, pady=4)
+    estado_aprend = {"itens": [], "ids": None}
+
+    def selecionado():
+        escolha = lista.curselection()
+        if not escolha or escolha[0] >= len(estado_aprend["itens"]):
+            return None
+        return estado_aprend["itens"][escolha[0]]
+
+    def ao_selecionar(_evento=None):
+        item = selecionado()
+        if item:
+            detalhe.configure(
+                text=f"[{item['data']}] categoria: {item['categoria']} · "
+                     f"tipo: {item['tipo']} · via {item['origem']} · "
+                     f"ocorrências: {item.get('ocorrencias', 1)}\n"
+                     f"{item['texto']}", fg=PRETO)
+
+    lista.bind("<<ListboxSelect>>", ao_selecionar)
+
+    def mostrar_aprendizados(itens):
+        ids = tuple(i["id"] for i in itens)
+        contagem.configure(text=f"Pendentes: {len(itens)}")
+        abas.tab(aba_aprend,
+                 text=f"Aprendizados ({len(itens)})" if itens
+                 else "Aprendizados")
+        if ids == estado_aprend["ids"]:
+            return  # não mexe na seleção a cada atualização
+        estado_aprend.update(itens=itens, ids=ids)
+        lista.delete(0, "end")
+        for item in itens:
+            lista.insert("end", f"[{item['categoria']}] {item['texto']}")
+        if not itens:
+            detalhe.configure(text="Nenhum aprendizado pendente. "
+                                   "Quando ela detectar algo na "
+                                   "conversa, aparece aqui.")
+
+    def decidir(aprovar):
+        item = selecionado()
+        if not item:
+            aviso.configure(text="Selecione um item primeiro.")
+            return
+        try:
+            if aprovar:
+                aprovar_aprendizado(item["id"])
+                aviso.configure(text="Aprovado e gravado na memória. 💗")
+            else:
+                descartar_aprendizado(item["id"])
+                aviso.configure(text="Descartado (registrado).")
+        except Exception as erro:
+            aviso.configure(text=f"Não consegui: {erro}")
+        estado_aprend["ids"] = None
+        mostrar_aprendizados(listar_aprendizados())
+
+    def revisar():
+        try:
+            resultado = revisar_memoria()
+            aviso.configure(
+                text=f"Memória revisada: {resultado['mantidos']} "
+                     f"aprendizados mantidos, {resultado['juntados']} "
+                     "duplicados juntados (backup e log gravados).")
+        except Exception as erro:
+            aviso.configure(text=f"Não consegui revisar: {erro}")
+
+    botoes_aprend = tk.Frame(aba_aprend, bg=BRANCO)
+    botoes_aprend.pack(fill="x", padx=24, pady=12)
+    for texto, comando, cor in [
+            ("✔  Aprovar selecionado", lambda: decidir(True), VERDE),
+            ("✖  Descartar selecionado", lambda: decidir(False), VERMELHO),
+            ("🧹  Revisar memória (juntar duplicados)", revisar, CINZA)]:
+        tk.Button(botoes_aprend, text=texto, command=comando, bg=cor,
+                  fg=BRANCO, font=("Segoe UI", 12, "bold"),
+                  relief="flat", pady=10, cursor="hand2").pack(
+                      fill="x", pady=4)
+    mostrar_aprendizados(listar_aprendizados())
 
     def atualizar():
         def trabalho():
@@ -235,6 +381,7 @@ def main() -> None:
                 "token": estado_token(),
                 "modelo": ler_config().get("modelo", "?"),
                 "registro": montar_registro(),
+                "aprendizados": listar_aprendizados(),
             }
             janela.after(0, aplicar, dados)
         threading.Thread(target=trabalho, daemon=True).start()
@@ -260,6 +407,7 @@ def main() -> None:
         bolinha.configure(fg=ROSA_FORTE)
         estado.configure(text=dados["modelo"], fg=PRETO)
         mostrar(dados["registro"])
+        mostrar_aprendizados(dados.get("aprendizados", []))
 
     def ligar():
         rodar_script("iniciar_tudo.pyw")
